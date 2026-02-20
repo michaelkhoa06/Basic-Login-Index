@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Simple Login Demo</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; }
+    .box { border: 1px solid #ccc; padding: 16px; margin-bottom: 16px; border-radius: 8px; }
+    input { display:block; margin: 8px 0; padding: 8px; width: 100%; }
+    button { padding: 8px 12px; }
+    .msg { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Register / Login</h1>
+
+  <div class="box">
+    <h2>Register</h2>
+    <input id="r_user" placeholder="Username" />
+    <input id="r_pass" placeholder="Password" type="password" />
+    <button onclick="register()">Register</button>
+    <div class="msg" id="r_msg"></div>
+  </div>
+
+  <div class="box">
+    <h2>Login</h2>
+    <input id="l_user" placeholder="Username" />
+    <input id="l_pass" placeholder="Password" type="password" />
+    <button onclick="login()">Login</button>
+    <div class="msg" id="l_msg"></div>
+  </div>
+
+  <script>
+    function getUsers() {
+      return JSON.parse(localStorage.getItem("users") || "{}");
+    }
+    function setUsers(users) {
+      localStorage.setItem("users", JSON.stringify(users));
+    }
+
+    async function sha256(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function register() {
+      const u = document.getElementById("r_user").value.trim();
+      const p = document.getElementById("r_pass").value;
+
+      const msg = document.getElementById("r_msg");
+      msg.textContent = "";
+
+      if (!u) return msg.textContent = "Username can't be empty.";
+      if (!p) return msg.textContent = "Password can't be empty.";
+
+      const users = getUsers();
+      if (users[u]) return msg.textContent = "Username already exists.";
+
+      users[u] = await sha256(p);
+      setUsers(users);
+      msg.textContent = "Registered!";
+    }
+
+    async function login() {
+      const u = document.getElementById("l_user").value.trim();
+      const p = document.getElementById("l_pass").value;
+
+      const msg = document.getElementById("l_msg");
+      msg.textContent = "";
+
+      const users = getUsers();
+      if (!users[u]) return msg.textContent = "Username not found.";
+
+      const hashed = await sha256(p);
+      if (users[u] === hashed) msg.textContent = "Logged in!";
+      else msg.textContent = "Incorrect password.";
+    }
+  </script>
+</body>
+</html>
